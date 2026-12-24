@@ -3,11 +3,10 @@ import ActivityCard from "./ActivityCard";
 
 type Props = {
   activities: Activity[];
- selectActivity: (id: string) => void;
-  deleteActivity:(id:string)=>void
+  selectActivity: (id: string) => void;
 };
 function ActivityList(props: Props) {
-  const { activities, selectActivity,deleteActivity } = props;
+  const { activities, selectActivity } = props;
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       {activities.map((activity) => (
@@ -15,7 +14,6 @@ function ActivityList(props: Props) {
           key={activity.id}
           activity={activity}
           selectActivity={selectActivity}
-          deleteActivity={deleteActivity}
         />
       ))}
     </Box>

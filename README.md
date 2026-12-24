@@ -9,11 +9,12 @@ A React and TypeScript frontend for viewing and managing activities. The app use
 - View activity details
 - Create new activities
 - Edit existing activities
-- Delete activities from the in-memory activity list
+- Delete activities through the API
 - Select, cancel, and switch between activity views
+- Use TanStack Query for server-state caching and mutations
 - Responsive MUI layout
 
-> Create, edit, and delete operations currently update React state in the frontend. They are not yet persisted through backend API requests.
+> Create, edit, and delete operations are sent to the backend and the activities query is invalidated after successful mutations. Confirm that the backend routes and payload format match the frontend requests.
 
 ## Technology Stack
 
@@ -23,6 +24,7 @@ A React and TypeScript frontend for viewing and managing activities. The app use
 - Material UI and Emotion
 - MUI Icons
 - Axios
+- TanStack Query and React Query Devtools
 - Roboto via `@fontsource/roboto`
 - ESLint
 
@@ -46,13 +48,17 @@ src/
 │       └── form/
 │           └── ActivityFrom.tsx
 ├── lib/
+│   ├── api/
+│   │   └── agent.ts
+│   ├── hooks/
+│   │   └── useActivities.tsx
 │   └── type/
 │       ├── index.d.ts
 │       └── eventImgaeURl.tsx
 └── main.tsx
 ```
 
-The main application flow starts in [src/main.tsx](src/main.tsx), which renders [src/app/layout/App.tsx](src/app/layout/App.tsx).
+The application entry point is [src/main.tsx](src/main.tsx). It provides the TanStack Query client and renders [src/app/layout/App.tsx](src/app/layout/App.tsx).
 
 ## Activity Type
 
@@ -97,13 +103,22 @@ The frontend is configured to run at `https://localhost:3000`.
 
 ## Backend API
 
-The frontend requests activities from:
+The Axios client uses `VITE_API_URL` as its base URL. Create a `.env` file in the project root, if one does not already exist:
 
-```text
-https://localhost:4000/api/v1/activities
+```env
+VITE_API_URL=https://localhost:4000/api/v1
 ```
 
-Update the Axios endpoint in [src/app/layout/App.tsx](src/app/layout/App.tsx) if the backend URL or API route differs.
+The activity hook calls the following relative routes:
+
+```text
+GET    /activities
+POST   /activities
+PUT    /activities/{id} or /activities
+DELETE /activities/{id}
+```
+
+Confirm the update route used by [src/lib/hooks/useActivities.tsx](src/lib/hooks/useActivities.tsx) matches the backend controller.
 
 The development configuration also enables HTTPS certificates through `vite-plugin-mkcert`. Your browser may require you to trust the generated local certificate.
 
@@ -118,13 +133,17 @@ The development configuration also enables HTTPS certificates through `vite-plug
 
 ## Application Flow
 
-- [App.tsx](src/app/layout/App.tsx) loads activities, owns application state, and coordinates selection, form, and delete operations.
+- [App.tsx](src/app/layout/App.tsx) owns selected activity and form state and renders the dashboard.
 - [NavBar.tsx](src/app/layout/NavBar.tsx) provides navigation and opens the create-activity form.
 - [ActivityDashboard.tsx](src/features/Activities/dashboard/ActivityDashboard.tsx) lays out the activity list and the selected detail or form panel.
 - [ActivityList.tsx](src/features/Activities/dashboard/ActivityList.tsx) renders one card for each activity.
-- [ActivityCard.tsx](src/features/Activities/dashboard/ActivityCard.tsx) provides activity summary actions.
+- [ActivityCard.tsx](src/features/Activities/dashboard/ActivityCard.tsx) provides activity selection and delete actions.
 - [ActivityDetails.tsx](src/features/Activities/details/ActivityDetails.tsx) displays the selected activity and edit/cancel actions.
 - [ActivityFrom.tsx](src/features/Activities/form/ActivityFrom.tsx) provides the create/edit form.
+- [useActivities.tsx](src/lib/hooks/useActivities.tsx) provides activity queries and create/update/delete mutations.
+- [agent.ts](src/lib/api/agent.ts) configures Axios with `VITE_API_URL`.
+
+After a successful create, update, or delete mutation, the `["activities"]` query is invalidated so TanStack Query refreshes the activity list.
 
 ## Build and Preview
 
@@ -145,12 +164,14 @@ npm run preview
 - The app is configured with React Compiler support through Vite and Babel.
 - Development HTTPS is enabled by `vite-plugin-mkcert`.
 - The details view currently uses a shared event image from [src/lib/type/eventImgaeURl.tsx](src/lib/type/eventImgaeURl.tsx).
-- Create, edit, delete, loading, and error handling should be integrated with backend endpoints for persistence.
+- TanStack Query Devtools are enabled from [src/main.tsx](src/main.tsx).
+- Mutation and API error handling should be expanded before production use.
 
 ## Future Enhancements
 
-- Persist create, update, and delete operations through the API
+- Align create, update, and delete payloads and routes with the backend API
 - Add loading and API error states
+- Add mutation success/error notifications
 - Add search and category filtering
 - Add pagination or virtualized lists
 - Improve mobile navigation

@@ -7,14 +7,20 @@ import {
   Typography,
 } from "@mui/material";
 import { eventImages } from "../../../lib/type/eventImgaeURl";
+import { useActivities } from "../../../lib/hooks/useActivities";
 
 type Props = {
-  activity: Activity;
+  selectedActivity: Activity;
   cancelActivity: () => void;
   openForm: (id: string) => void;
 };
 function ActivityDetails(props: Props) {
-  const { activity, cancelActivity, openForm } = props;
+  const { selectedActivity, cancelActivity, openForm } = props;
+  const { activities } = useActivities();
+  const activity = activities?.find((x) => x.id === selectedActivity.id);
+
+  if (!activity) return <Typography>Loading...</Typography>;
+
   return (
     <Card sx={{ borderRadius: 3 }}>
       <CardMedia
